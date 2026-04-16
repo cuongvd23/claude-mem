@@ -14,6 +14,16 @@
  */
 
 // ============================================================================
+// OpenCode Plugin SDK — Zod schema for tool args (#1947)
+// @opencode-ai/plugin is available at runtime in OpenCode's Bun environment.
+// Marked as external in esbuild so the import resolves at load time.
+// ============================================================================
+
+// @ts-expect-error — @opencode-ai/plugin is not installed locally; resolved at runtime by OpenCode
+import { tool as toolFn } from "@opencode-ai/plugin";
+const z = toolFn.schema;
+
+// ============================================================================
 // Minimal type declarations for OpenCode Plugin SDK
 // These match the runtime API provided by @opencode-ai/plugin
 // ============================================================================
@@ -43,12 +53,6 @@ interface ToolExecuteAfterOutput {
   title: string;
   output: string;
   metadata: Record<string, unknown>;
-}
-
-interface ToolDefinition {
-  description: string;
-  args: Record<string, unknown>;
-  execute: (args: Record<string, unknown>, context: unknown) => Promise<string>;
 }
 
 // Bus event payloads
@@ -318,15 +322,12 @@ export const ClaudeMemPlugin = async (ctx: OpenCodePluginContext) => {
         description:
           "Search claude-mem memory database for past observations, sessions, and context",
         args: {
-          query: {
-            type: "string",
-            description: "Search query for memory observations",
-          },
+          query: z.string().describe("Search query for memory observations"),
         },
         async execute(
-          args: Record<string, unknown>,
+          args: { query: string },
         ): Promise<string> {
-          const query = String(args.query || "");
+          const query = args.query || "";
           if (!query) {
             return "Please provide a search query.";
           }
@@ -358,7 +359,7 @@ export const ClaudeMemPlugin = async (ctx: OpenCodePluginContext) => {
             return "Failed to parse search results.";
           }
         },
-      } satisfies ToolDefinition,
+      },
     },
   };
 };
